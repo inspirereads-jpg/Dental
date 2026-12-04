@@ -1025,3 +1025,7 @@ span.inv-title { cursor: default; }
 
 .dash-bottom.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (max-width: 820px) { .dash-bottom.two { grid-template-columns: 1fr; } }
+
+/* Dashboard middle row: pending payments + needs attention */
+.dash-middle { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; margin-bottom: 22px; }
+@media (max-width: 820px) { .dash-middle { grid-template-columns: 1fr; } }
