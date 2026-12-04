@@ -312,68 +312,72 @@ export default function Dashboard() {
             </AnimatePresence>
           </Card>
 
-          {/* Pending payments (balance due) */}
-          <Card delay={0.42}>
-            <div className="row between" style={{ marginBottom: 6 }}>
-              <h3 style={{ margin: 0 }}>Pending payments</h3>
-              <b className="red">{inr(outstanding)}</b>
-            </div>
-            {owing.length === 0 && <div className="muted small" style={{ padding: '6px 0' }}>No pending balances. 🎉</div>}
-            {owing.slice(0, 5).map((p, i) => (
-              <motion.div
-                key={p.id}
-                className="pending-row"
-                style={{ cursor: 'pointer' }}
-                onClick={() => nav('/patients/' + p.id)}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.5 + i * 0.07 }}
-                whileHover={{ x: 4 }}
-              >
-                <div>
-                  <b>{p.name}</b>
-                  <small>{(p.plan || []).filter((x) => x.status !== 'Done').map((x) => x.procedure).slice(0, 2).join(' + ') || p.id}</small>
-                </div>
-                <span className="amt">{inr(balance(p))}</span>
-              </motion.div>
-            ))}
-            {owing.length > 0 && (
-              <button className="btn" style={{ width: '100%', marginTop: 10 }} onClick={() => nav('/patients?filter=owes')}>
-                View all {owing.length} patients with dues
-              </button>
-            )}
-          </Card>
-
-          {/* Needs attention */}
-          <Card className="attn" delay={0.48}>
-            <h3>Needs attention</h3>
-            <ul>
-              {[
-                ['#b4231b', <><b>2 crowns</b> due back from lab tomorrow. Confirm pickup.</>],
-                ['#c2541b', <><b>8 recalls</b> overdue for 6-month check-up.</>],
-                ['#c2541b', remindersSent ? <><b>Reminders sent</b> for tomorrow ✓</> : <><b>5 reminders</b> for tomorrow not sent yet.</>],
-                ['#8a9a9e', <><b>Composite kit</b> stock low (3 left).</>],
-              ].map(([c, t], i) => (
-                <motion.li key={i} initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.6 + i * 0.07 }}>
-                  <span className="bullet" style={{ background: c }} />
-                  <span>{t}</span>
-                </motion.li>
-              ))}
-            </ul>
-            <motion.button
-              className={'btn ' + (remindersSent ? '' : '')}
-              style={{ width: '100%' }}
-              disabled={remindersSent}
-              whileTap={{ scale: 0.96 }}
-              onClick={() => {
-                setRemindersSent(true);
-                toast('5 reminders sent on WhatsApp / SMS');
-              }}
-            >
-              {remindersSent ? <><Icon name="check" size={16} /> All reminders sent</> : 'Send all reminders'}
-            </motion.button>
-          </Card>
         </div>
+      </div>
+
+      {/* Middle row: money owed + things to do */}
+      <div className="grid dash-middle">
+        {/* Pending payments (balance due) */}
+        <Card delay={0.42}>
+          <div className="row between" style={{ marginBottom: 6 }}>
+            <h3 style={{ margin: 0 }}>Pending payments</h3>
+            <b className="red">{inr(outstanding)}</b>
+          </div>
+          {owing.length === 0 && <div className="muted small" style={{ padding: '6px 0' }}>No pending balances. 🎉</div>}
+          {owing.slice(0, 5).map((p, i) => (
+            <motion.div
+              key={p.id}
+              className="pending-row"
+              style={{ cursor: 'pointer' }}
+              onClick={() => nav('/patients/' + p.id)}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.5 + i * 0.07 }}
+              whileHover={{ x: 4 }}
+            >
+              <div>
+                <b>{p.name}</b>
+                <small>{(p.plan || []).filter((x) => x.status !== 'Done').map((x) => x.procedure).slice(0, 2).join(' + ') || p.id}</small>
+              </div>
+              <span className="amt">{inr(balance(p))}</span>
+            </motion.div>
+          ))}
+          {owing.length > 0 && (
+            <button className="btn" style={{ width: '100%', marginTop: 10 }} onClick={() => nav('/patients?filter=owes')}>
+              View all {owing.length} patients with dues
+            </button>
+          )}
+        </Card>
+
+        {/* Needs attention */}
+        <Card className="attn" delay={0.48}>
+          <h3>Needs attention</h3>
+          <ul>
+            {[
+              ['#b4231b', <><b>2 crowns</b> due back from lab tomorrow. Confirm pickup.</>],
+              ['#c2541b', <><b>8 recalls</b> overdue for 6-month check-up.</>],
+              ['#c2541b', remindersSent ? <><b>Reminders sent</b> for tomorrow ✓</> : <><b>5 reminders</b> for tomorrow not sent yet.</>],
+              ['#8a9a9e', <><b>Composite kit</b> stock low (3 left).</>],
+            ].map(([c, t], i) => (
+              <motion.li key={i} initial={{ opacity: 0, x: 10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.6 + i * 0.07 }}>
+                <span className="bullet" style={{ background: c }} />
+                <span>{t}</span>
+              </motion.li>
+            ))}
+          </ul>
+          <motion.button
+            className={'btn ' + (remindersSent ? '' : '')}
+            style={{ width: '100%' }}
+            disabled={remindersSent}
+            whileTap={{ scale: 0.96 }}
+            onClick={() => {
+              setRemindersSent(true);
+              toast('5 reminders sent on WhatsApp / SMS');
+            }}
+          >
+            {remindersSent ? <><Icon name="check" size={16} /> All reminders sent</> : 'Send all reminders'}
+          </motion.button>
+        </Card>
       </div>
 
       <div className="grid dash-bottom two">
