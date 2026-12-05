@@ -4,7 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Badge, Card, CountUp, Icon, Modal, useToast } from '../components/ui.jsx';
 import { bridgeLabel, bridgeOf, ChartEditor, chartTypeFor, findingLabel, marksOf } from '../components/ToothChart.jsx';
-import { addPayment, age, balance, createAppointment, deleteFile, getCosts, getInvoices, getPatient, getPatients, getPayments, inr, initials, planTotal, saveInvoice, today, updateCost, updatePatient, uploadFiles } from '../data/store.js';
+import { addPayment, age, balance, createAppointment, deleteFile, getCosts, getInvoices, getPatient, getPatients, getPayments, estimateTotal, inr, initials, planTotal, saveInvoice, today, updateCost, updatePatient, uploadFiles } from '../data/store.js';
 import { BookModal, PatientSearch } from './Dashboard.jsx';
 import { LabTable, LabWorkModal } from './Costing.jsx';
 
@@ -201,6 +201,13 @@ function LabCard({ p, delay }) {
 }
 
 function PlanCard({ p, onUpdate, delay, onAdd }) {
+  const done = planTotal(p);
+  const estimate = estimateTotal(p);
+  async function removeRow(i) {
+    const x = p.plan[i];
+    if (!confirm(`Remove “${x.procedure}”${x.tooth && x.tooth !== 'All' ? ' (tooth ' + x.tooth + ')' : ''} from the list?`)) return;
+    onUpdate({ plan: p.plan.filter((_, j) => j !== i) });
+  }
   return (
     <Card delay={delay}>
       <div className="row between" style={{ marginBottom: 8 }}>
@@ -210,12 +217,12 @@ function PlanCard({ p, onUpdate, delay, onAdd }) {
       <div className="table-scroll">
         <table className="tbl tbl-stack plan-tbl">
           <thead>
-            <tr><th>Date</th><th>Tooth</th><th>Procedure</th><th>Status</th><th className="right">Cost</th></tr>
+            <tr><th>Date</th><th>Tooth</th><th>Procedure</th><th>Status</th><th className="right">Cost</th><th style={{ width: 36 }} /></tr>
           </thead>
           <tbody>
             <AnimatePresence initial={false}>
               {(p.plan || []).map((x, i) => (
-                <motion.tr key={i + x.procedure} layout initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0, transition: { delay: delay + i * 0.05 } }}>
+                <motion.tr key={i + x.procedure} className={x.status === 'Planned' ? 'is-planned' : ''} layout initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0, transition: { delay: delay + i * 0.05 } }}>
                   <td className={'plan-date c-date' + (x.date ? '' : ' empty')}>
                     {!x.date && <span className="plan-date-hint">Add date</span>}
                     <input
@@ -251,7 +258,15 @@ function PlanCard({ p, onUpdate, delay, onAdd }) {
                       <Badge>{x.status}</Badge>
                     </button>
                   </td>
-                  <td className="right c-cost" style={{ fontVariantNumeric: 'tabular-nums' }}>{inr(x.cost)}</td>
+                  <td className="right c-cost" style={{ fontVariantNumeric: 'tabular-nums' }}>
+                    {inr(x.cost)}
+                    {x.status === 'Planned' && <div className="est-tag">estimate</div>}
+                  </td>
+                  <td className="c-del">
+                    <button className="icon-btn" onClick={() => removeRow(i)} aria-label={`Remove ${x.procedure}`} title="Remove">
+                      <Icon name="x" size={15} />
+                    </button>
+                  </td>
                 </motion.tr>
               ))}
             </AnimatePresence>
@@ -259,6 +274,13 @@ function PlanCard({ p, onUpdate, delay, onAdd }) {
         </table>
         {!p.plan?.length && <div className="muted small" style={{ padding: 12 }}>No procedures added yet.</div>}
       </div>
+      {p.plan?.length > 0 && (
+        <div className="plan-totals">
+          <div><span className="muted small">Treatment cost (in bill)</span><b>{inr(done)}</b></div>
+          {estimate > 0 && <div className="planned"><span className="muted small">Planned estimate (not in bill)</span><b>{inr(estimate)}</b></div>}
+          <div className="muted small plan-tip">Click a status to change it. Planned items count towards the bill once they’re In progress or Done.</div>
+        </div>
+      )}
     </Card>
   );
 }
@@ -470,15 +492,27 @@ function BillingCard({ p, delay, onPay, invoiceKey }) {
     getInvoices(p.id).then(setInvoices).catch(() => {});
   }, [p.id, p.paid, invoiceKey]);
   const total = planTotal(p);
+  const estimate = estimateTotal(p);
+  const plannedCount = (p.plan || []).filter((x) => x.status === 'Planned').length;
+  const bal = balance(p);
   const pct = total ? Math.min(1, (p.paid || 0) / total) : 0;
   return (
     <Card delay={delay}>
       <h3>Billing</h3>
       <div className="row between">
-        <div><div className="muted small">Plan total</div><b style={{ fontSize: 18 }}><CountUp value={total} prefix="₹" /></b></div>
+        <div><div className="muted small">Treatment cost</div><b style={{ fontSize: 18 }}><CountUp value={total} prefix="₹" /></b></div>
         <div><div className="muted small">Paid</div><b style={{ fontSize: 18, color: 'var(--brand)' }}><CountUp value={p.paid || 0} prefix="₹" /></b></div>
-        <div><div className="muted small">Balance</div><b style={{ fontSize: 18, color: 'var(--red)' }}><CountUp value={balance(p)} prefix="₹" /></b></div>
+        {bal >= 0 ? (
+          <div><div className="muted small">Balance due</div><b style={{ fontSize: 18, color: bal > 0 ? 'var(--red)' : 'var(--ink)' }}><CountUp value={bal} prefix="₹" /></b></div>
+        ) : (
+          <div><div className="muted small">Advance</div><b style={{ fontSize: 18, color: 'var(--brand)' }}><CountUp value={-bal} prefix="₹" /></b></div>
+        )}
       </div>
+      {estimate > 0 && (
+        <div className="estimate-note">
+          Planned (estimate, not due yet): <b>{inr(estimate)}</b> · {plannedCount} item{plannedCount === 1 ? '' : 's'}
+        </div>
+      )}
       <div className="progress">
         <motion.div initial={{ width: 0 }} animate={{ width: pct * 100 + '%' }} transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1], delay: 0.3 }} />
       </div>
@@ -792,12 +826,21 @@ export default function PatientProfile() {
             <div className="field" style={{ flex: 1 }}><label htmlFor="proc-date">Date</label><input id="proc-date" className="input" type="date" max={today()} value={form.date ?? ''} onChange={setF('date')} /></div>
             <div className="field" style={{ flex: 1 }}><label htmlFor="proc-cost">Cost (₹)</label><input id="proc-cost" className="input" type="number" value={form.cost} onChange={setF('cost')} /></div>
           </div>
+          <div className="field">
+            <label>Status</label>
+            <div className="proc-status" role="radiogroup" aria-label="Status">
+              {[['Planned', 'Planned (estimate)'], ['In progress', 'In progress'], ['Done', 'Done']].map(([k, l]) => (
+                <button key={k} type="button" role="radio" aria-checked={(form.status || 'Done') === k} className={'proc-status-btn' + ((form.status || 'Done') === k ? ' on' : '')} onClick={() => setForm({ ...form, status: k })}>{l}</button>
+              ))}
+            </div>
+            {(form.status || 'Done') === 'Planned' && <span className="small muted">Shown to the patient as an estimate. It won’t be added to the amount due until you change it to In progress or Done.</span>}
+          </div>
           <button
             className="btn btn-primary"
             onClick={async () => {
               if (!form.procedure) return;
-              await update({ plan: [...(p.plan || []), { date: form.date || today(), tooth: form.tooth || 'All', procedure: form.procedure, status: 'Done', cost: Number(form.cost) || 0 }] });
-              toast('Procedure added');
+              await update({ plan: [...(p.plan || []), { date: form.date || today(), tooth: form.tooth || 'All', procedure: form.procedure, status: form.status || 'Done', cost: Number(form.cost) || 0 }] });
+              toast((form.status || 'Done') === 'Planned' ? 'Estimate added (not in the bill yet)' : 'Procedure added');
               setModal(null);
             }}
           >

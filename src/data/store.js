@@ -436,7 +436,10 @@ export function resetDemoData() {
 }
 
 // ---------- Helpers ----------
-export const planTotal = (p) => (p.plan || []).reduce((s, x) => s + Number(x.cost || 0), 0);
+// "Planned" treatments are estimates suggested to the patient: they are shown on
+// the profile but don't count towards the bill until moved to In progress / Done.
+export const planTotal = (p) => (p.plan || []).filter((x) => x.status !== 'Planned').reduce((s, x) => s + Number(x.cost || 0), 0);
+export const estimateTotal = (p) => (p.plan || []).filter((x) => x.status === 'Planned').reduce((s, x) => s + Number(x.cost || 0), 0);
 export const balance = (p) => planTotal(p) - Number(p.paid || 0);
 
 export function age(dob) {
